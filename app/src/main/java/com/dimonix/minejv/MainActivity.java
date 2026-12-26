@@ -2,9 +2,11 @@ package com.dimonix.minejv;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Bundle;
+import android.view.Gravity;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -26,76 +28,105 @@ public class MainActivity extends Activity {
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private LinearLayout versionList;
     private TextView status;
+    private SharedPreferences prefs;
 
-    @Override
-    protected void onCreate(Bundle savedInstanceState) {
+    @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        prefs = getSharedPreferences("minejv", MODE_PRIVATE);
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(20), dp(28), dp(20), dp(16));
-        root.setBackgroundColor(Color.rgb(13, 18, 32));
+        root.setBackgroundColor(Color.rgb(12, 17, 29));
 
         TextView title = new TextView(this);
         title.setText("MineJV");
         title.setTextColor(Color.WHITE);
-        title.setTextSize(30);
+        title.setTextSize(32);
         title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         root.addView(title);
 
         TextView subtitle = new TextView(this);
-        subtitle.setText("Minecraft: Java Edition • Android");
-        subtitle.setTextColor(Color.rgb(165, 181, 210));
-        subtitle.setTextSize(14);
+        subtitle.setText("JAVA EDITION  •  ANDROID");
+        subtitle.setTextColor(Color.rgb(137, 166, 218));
+        subtitle.setTextSize(12);
+        subtitle.setPadding(0, dp(3), 0, dp(18));
         root.addView(subtitle);
 
-        status = new TextView(this);
-        status.setText("Загружаем официальный список версий…");
-        status.setTextColor(Color.rgb(190, 205, 230));
-        status.setPadding(0, dp(18), 0, dp(12));
-        root.addView(status);
-
+        LinearLayout actions = new LinearLayout(this);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        Button graphics = new Button(this);
+        graphics.setText("Графика");
+        actions.addView(graphics, new LinearLayout.LayoutParams(0, dp(52), 1));
         Button refresh = new Button(this);
-        refresh.setText("Обновить список");
-        root.addView(refresh);
+        refresh.setText("Обновить");
+        actions.addView(refresh, new LinearLayout.LayoutParams(0, dp(52), 1));
+        root.addView(actions);
+
+        status = new TextView(this);
+        status.setTextColor(Color.rgb(190, 205, 230));
+        status.setTextSize(13);
+        status.setPadding(0, dp(16), 0, dp(10));
+        root.addView(status);
 
         ScrollView scroll = new ScrollView(this);
         versionList = new LinearLayout(this);
         versionList.setOrientation(LinearLayout.VERTICAL);
         scroll.addView(versionList);
-        root.addView(scroll, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1f));
 
+        TextView footer = new TextView(this);
+        footer.setText("MineJV • собственный интерфейс проекта");
+        footer.setTextColor(Color.rgb(105, 121, 151));
+        footer.setGravity(Gravity.CENTER);
+        footer.setPadding(0, dp(10), 0, 0);
+        root.addView(footer);
+
+        graphics.setOnClickListener(v -> showGraphicsSettings());
         refresh.setOnClickListener(v -> loadVersions());
         setContentView(root);
         loadVersions();
     }
 
-    private void loadVersions() {
-        status.setText("Получаем версии с серверов Mojang…");
-        versionList.removeAllViews();
+    private void showGraphicsSettings() {
+        String[] choices = {"Авто", "OpenGL ES 3", "OpenGL ES 2", "Vulkan (если поддерживается)"};
+        String current = prefs.getString("renderer", "Авто");
+        int selected = 0;
+        for (int i = 0; i < choices.length; i++) if (choices[i].equals(current)) selected = i;
+        new AlertDialog.Builder(this)
+                .setTitle("Графический профиль")
+                .setSingleChoiceItems(choices, selected, (dialog, which) -> {
+                    prefs.edit().putString("renderer", choices[which]).apply();
+                    dialog.dismiss();
+                    new AlertDialog.Builder(this)
+                            .setMessage("Профиль сохранён: " + choices[which]
+                                    + "\n\nЭто настройка интерфейса. Реальный рендерер Minecraft подключается отдельно; FPS будет зависеть от устройства и игры.")
+                            .setPositiveButton("ОК", null).show();
+                })
+                .setNegativeButton("Отмена", null)
+                .show();
+    }
 
+    private void loadVersions() {
+        status.setText("Загружаем официальный список версий…");
+        versionList.removeAllViews();
         executor.execute(() -> {
             HttpURLConnection connection = null;
             try {
                 connection = (HttpURLConnection) new URL(MANIFEST_URL).openConnection();
                 connection.setConnectTimeout(12000);
                 connection.setReadTimeout(12000);
-                connection.setRequestProperty("Accept", "application/json");
-
                 StringBuilder body = new StringBuilder();
                 try (BufferedReader reader = new BufferedReader(
                         new InputStreamReader(connection.getInputStream()))) {
                     String line;
                     while ((line = reader.readLine()) != null) body.append(line);
                 }
-
-                JSONObject manifest = new JSONObject(body.toString());
-                JSONArray versions = manifest.getJSONArray("versions");
+                JSONArray versions = new JSONObject(body.toString()).getJSONArray("versions");
                 runOnUiThread(() -> showVersions(versions));
             } catch (Exception error) {
                 runOnUiThread(() -> status.setText(
-                        "Не удалось загрузить список. Проверь интернет и нажми «Обновить список»."));
+                        "Не удалось загрузить список. Проверь подключение и нажми «Обновить»."));
             } finally {
                 if (connection != null) connection.disconnect();
             }
@@ -103,37 +134,31 @@ public class MainActivity extends Activity {
     }
 
     private void showVersions(JSONArray versions) {
-        status.setText("Найдено версий: " + versions.length()
-                + " • Официальный манифест Mojang");
+        status.setText("Официальный каталог Mojang • версий: " + versions.length()
+                + "\nГрафический профиль: " + prefs.getString("renderer", "Авто"));
         versionList.removeAllViews();
-
         for (int i = 0; i < versions.length(); i++) {
             JSONObject item = versions.optJSONObject(i);
             if (item == null) continue;
-
             String id = item.optString("id", "Unknown");
             String type = item.optString("type", "unknown");
-            String releaseTime = item.optString("releaseTime", "Дата неизвестна");
-            String shortDate = releaseTime.substring(0, Math.min(10, releaseTime.length()));
-
+            String date = item.optString("releaseTime", "");
             TextView row = new TextView(this);
-            row.setText(id + "\n" + type.toUpperCase() + "  •  " + shortDate);
+            row.setText(id + "\n" + type.toUpperCase() + "  •  "
+                    + date.substring(0, Math.min(10, date.length())));
             row.setTextColor(Color.WHITE);
             row.setTextSize(15);
             row.setPadding(dp(16), dp(14), dp(16), dp(14));
             row.setBackgroundColor(i % 2 == 0
-                    ? Color.rgb(27, 37, 58) : Color.rgb(21, 29, 47));
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-            params.bottomMargin = dp(5);
-            versionList.addView(row, params);
-
+                    ? Color.rgb(27, 38, 60) : Color.rgb(19, 28, 46));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+            lp.bottomMargin = dp(5);
+            versionList.addView(row, lp);
             row.setOnClickListener(v -> new AlertDialog.Builder(this)
                     .setTitle("Minecraft " + id)
-                    .setMessage("Тип: " + type + "\nДата: " + releaseTime
-                            + "\n\nЭто пока каталог версий. Установка и запуск появятся после подключения игрового runtime.")
-                    .setPositiveButton("Понятно", null)
-                    .show());
+                    .setMessage("Версия: " + id + "\nТип: " + type
+                            + "\n\nСейчас MineJV показывает каталог и настройки интерфейса. Игровой модуль Java Edition ещё не подключён.")
+                    .setPositiveButton("Понятно", null).show());
         }
     }
 
@@ -141,8 +166,7 @@ public class MainActivity extends Activity {
         return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
     }
 
-    @Override
-    protected void onDestroy() {
+    @Override protected void onDestroy() {
         executor.shutdownNow();
         super.onDestroy();
     }

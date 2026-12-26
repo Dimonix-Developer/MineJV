@@ -1,32 +1,24 @@
 # MineJV
 
-MineJV is an Android launcher project for Minecraft: Java Edition.
+MineJV is an original Android interface project for Minecraft: Java Edition.
 
-## Graphics and Java runtime
+## Current stage
 
-MineJV now uses the open-source [MojoLauncher](https://github.com/MojoLauncher/MojoLauncher) Android runtime as its rendering and game-execution foundation. The upstream project provides Java/LWJGL execution, Android input/window integration, and graphics backends including GL4ES, OpenLTW, and Vulkan/Zink where supported by the device.
+- Original MineJV Android interface (not the MojoLauncher application).
+- Official Mojang version catalogue.
+- Saved graphics-profile selection in the interface.
+- Android debug APK built by GitHub Actions.
 
-The runtime is included as the `runtime` Git submodule, pinned to the upstream `v3_openjdk` revision. The CI build creates a MineJV-branded debug APK from that source. This is a real Java Edition runtime, not a Windows virtual machine.
+The graphics-profile selector is currently UI configuration only. It does not yet switch Minecraft's real renderer, because the Java game runtime and renderer backend are not connected in this stage. No FPS target is guaranteed.
 
 ## Build
 
-The GitHub Actions workflow checks out the runtime submodule and builds:
+Use JDK 17, Android SDK 35, and Gradle 8.9:
 
 ```bash
-cd runtime
-./gradlew :app_mojo:assembleFullDebug
+gradle :app:assembleDebug
 ```
 
-Required toolchain: JDK 17, Android SDK 36, NDK 29.0.14206865, CMake 3.22.1, and Gradle 8.14.5.
+## Game files and accounts
 
-## Performance
-
-No fixed FPS is promised. Actual performance depends on the phone's GPU/driver, thermals, Minecraft version, render distance, resolution, shaders, and mods. MineJV will expose renderer and resolution settings supported by the upstream runtime.
-
-## Licensing
-
-The upstream runtime is licensed under GNU LGPL-3.0. Its source is available in the `runtime` submodule and at the upstream repository. Preserve the upstream license and third-party notices when redistributing builds. MineJV-authored starter files retain their MIT license; this does not relicense upstream code, Minecraft assets, or other third-party components.
-
-## Account and game files
-
-Use official Minecraft game files and authorized account access. MineJV does not provide Minecraft assets or bypass account authentication.
+MineJV does not include Minecraft game assets or bypass account authentication. Use authorized game files and account access.
