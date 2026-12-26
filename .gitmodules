@@ -1,0 +1,4 @@
+[submodule "runtime"]
+	path = runtime
+	url = https://github.com/MojoLauncher/MojoLauncher.git
+	branch = v3_openjdk

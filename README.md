@@ -2,38 +2,31 @@
 
 MineJV is an Android launcher project for Minecraft: Java Edition.
 
-## Current stage: version-catalog prototype
+## Graphics and Java runtime
 
-The Android app shell and a live version catalog are being built first. This prototype can retrieve and display entries from Mojang's official version manifest. **It does not yet download, install, authenticate, or launch Minecraft.**
+MineJV now uses the open-source [MojoLauncher](https://github.com/MojoLauncher/MojoLauncher) Android runtime as its rendering and game-execution foundation. The upstream project provides Java/LWJGL execution, Android input/window integration, and graphics backends including GL4ES, OpenLTW, and Vulkan/Zink where supported by the device.
 
-## Planned roadmap
-
-1. Android app shell and official version catalog.
-2. Version installation and per-version profiles.
-3. Official Microsoft account authentication.
-4. Android Java runtime, graphics/input integration, and game launching.
-5. Fabric and Forge installation where compatible.
+The runtime is included as the `runtime` Git submodule, pinned to the upstream `v3_openjdk` revision. The CI build creates a MineJV-branded debug APK from that source. This is a real Java Edition runtime, not a Windows virtual machine.
 
 ## Build
 
-Open the project in Android Studio, or run:
+The GitHub Actions workflow checks out the runtime submodule and builds:
 
 ```bash
-gradle :app:assembleDebug
+cd runtime
+./gradlew :app_mojo:assembleFullDebug
 ```
 
-The GitHub Actions workflow also builds the debug APK.
+Required toolchain: JDK 17, Android SDK 36, NDK 29.0.14206865, CMake 3.22.1, and Gradle 8.14.5.
 
-## Runtime research
+## Performance
 
-A possible upstream runtime base is [MojoLauncher](https://github.com/MojoLauncher/MojoLauncher), an Android Minecraft: Java Edition launcher licensed under LGPL-3.0. Before integrating any of its code, MineJV must preserve the applicable license, notices, source-availability obligations, and third-party licenses. This repository does not currently contain MojoLauncher code.
+No fixed FPS is promised. Actual performance depends on the phone's GPU/driver, thermals, Minecraft version, render distance, resolution, shaders, and mods. MineJV will expose renderer and resolution settings supported by the upstream runtime.
 
-## Important
+## Licensing
 
-- A valid Minecraft: Java Edition license and an authorized Microsoft account are required to play.
-- MineJV will not bypass authentication or distribute Minecraft game files.
-- Compatibility depends on the device, Android version, graphics drivers, and Minecraft version.
+The upstream runtime is licensed under GNU LGPL-3.0. Its source is available in the `runtime` submodule and at the upstream repository. Preserve the upstream license and third-party notices when redistributing builds. MineJV-authored starter files retain their MIT license; this does not relicense upstream code, Minecraft assets, or other third-party components.
 
-## License
+## Account and game files
 
-MineJV-authored starter code is licensed under the MIT License. This does not relicense third-party components or Minecraft assets.
+Use official Minecraft game files and authorized account access. MineJV does not provide Minecraft assets or bypass account authentication.

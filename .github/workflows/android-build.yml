@@ -1,4 +1,4 @@
-name: Android build
+name: MineJV Android build
 
 on:
   push:
@@ -9,10 +9,12 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     steps:
-      - name: Checkout
+      - name: Checkout MineJV with graphics runtime
         uses: actions/checkout@v4
+        with:
+          submodules: recursive
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -22,22 +24,63 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
-        with:
-          packages: platform-tools
 
-      - name: Install Android platform
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Install Android SDK and NDK
+        run: |
+          sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;29.0.14206865" "cmake;3.22.1"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "8.9"
+          gradle-version: "8.14.5"
 
-      - name: Build debug APK
-        run: gradle :app:assembleDebug
+      - name: Brand the upstream runtime as MineJV
+        working-directory: runtime
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          gradle = Path("app_mojo/build.gradle")
+          text = gradle.read_text()
+          replacements = {
+              'applicationId "git.artdeell.mjlaunch"': 'applicationId "com.dimonix.minejv"',
+              "'git.artdeell.mjlaunch.debug'": "'com.dimonix.minejv.debug'",
+              "'git.artdeell.mjlaunch.scoped.gamefolder.debug'": "'com.dimonix.minejv.scoped.gamefolder.debug'",
+              "'git.artdeell.mjlaunch.scoped.gamefolder'": "'com.dimonix.minejv.scoped.gamefolder'",
+          }
+          for old, new in replacements.items():
+              if old not in text:
+                  raise SystemExit(f"Expected branding value not found: {old}")
+              text = text.replace(old, new)
+          gradle.write_text(text)
 
-      - name: Upload APK
+          for filename in (
+              "app_mojo/src/main/res/values/strings.xml",
+              "app_mojo/src/main/res/values-ru/strings.xml",
+          ):
+              path = Path(filename)
+              text = path.read_text()
+              if '<string name="app_short_name">MJLauncher</string>' not in text:
+                  raise SystemExit(f"App title not found in {filename}")
+              path.write_text(text.replace(
+                  '<string name="app_short_name">MJLauncher</string>',
+                  '<string name="app_short_name">MineJV</string>'
+              ))
+
+          manifest = Path("app_mojo/src/main/AndroidManifest.xml")
+          text = manifest.read_text().replace(
+              'android:name="git.artdeell.mjlaunch"',
+              'android:name="com.dimonix.minejv"'
+          )
+          manifest.write_text(text)
+          PY
+
+      - name: Build MineJV with Java and graphics runtime
+        working-directory: runtime
+        run: ./gradlew :app_mojo:assembleFullDebug
+
+      - name: Upload MineJV APK
         uses: actions/upload-artifact@v4
         with:
           name: MineJV-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: runtime/app_mojo/build/outputs/apk/full/debug/app_mojo-full-debug.apk
+          if-no-files-found: error
