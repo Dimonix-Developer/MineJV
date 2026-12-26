@@ -2,32 +2,38 @@
 
 MineJV is an Android launcher project for Minecraft: Java Edition.
 
-## Project status
+## Current stage: version-catalog prototype
 
-**Prototype stage.** This first version establishes the Android app shell and a live Minecraft version catalog. It does not yet install or launch the game.
+The Android app shell and a live version catalog are being built first. This prototype can retrieve and display entries from Mojang's official version manifest. **It does not yet download, install, authenticate, or launch Minecraft.**
 
-## Planned features
+## Planned roadmap
 
-- Browse Minecraft releases, snapshots, and older version entries from Mojang's official version manifest.
-- Install and launch compatible versions through an Android Java runtime.
-- Microsoft account sign-in using the official authentication flow.
-- Fabric and Forge support where compatible.
-- Separate game profiles, memory settings, and per-version settings.
+1. Android app shell and official version catalog.
+2. Version installation and per-version profiles.
+3. Official Microsoft account authentication.
+4. Android Java runtime, graphics/input integration, and game launching.
+5. Fabric and Forge installation where compatible.
+
+## Build
+
+Open the project in Android Studio, or run:
+
+```bash
+gradle :app:assembleDebug
+```
+
+The GitHub Actions workflow also builds the debug APK.
+
+## Runtime research
+
+A possible upstream runtime base is [MojoLauncher](https://github.com/MojoLauncher/MojoLauncher), an Android Minecraft: Java Edition launcher licensed under LGPL-3.0. Before integrating any of its code, MineJV must preserve the applicable license, notices, source-availability obligations, and third-party licenses. This repository does not currently contain MojoLauncher code.
 
 ## Important
 
 - A valid Minecraft: Java Edition license and an authorized Microsoft account are required to play.
 - MineJV will not bypass authentication or distribute Minecraft game files.
-- Compatibility depends on Android device hardware, Android version, graphics drivers, and the selected Minecraft version.
-
-## Build
-
-Open this repository in Android Studio and run the `app` configuration. The project uses Gradle and Kotlin.
-
-## Runtime direction
-
-The project is intended to integrate an Android Minecraft Java runtime such as [MojoLauncher](https://github.com/minecraft-linux/mcpelauncher-manifest) only after checking the exact upstream project, its current source, and its license requirements. Any third-party notices and license terms must be preserved.
+- Compatibility depends on the device, Android version, graphics drivers, and Minecraft version.
 
 ## License
 
-The MineJV-authored starter code is provided under the MIT License. This does not relicense third-party components or Minecraft assets.
+MineJV-authored starter code is licensed under the MIT License. This does not relicense third-party components or Minecraft assets.
