@@ -1,24 +1,28 @@
 # MineJV
 
-MineJV is an original Android interface project for Minecraft: Java Edition.
+MineJV is an original Android launcher interface project for Minecraft: Java Edition.
 
-## Current stage
+## Current features
 
-- Original MineJV Android interface (not the MojoLauncher application).
-- Official Mojang version catalogue.
-- Saved graphics-profile selection in the interface.
-- Android debug APK built by GitHub Actions.
+- Original MineJV interface and official Mojang version catalogue.
+- Graphics profile selector (Auto, OpenGL ES 2/3, Vulkan) and saved render-distance preference.
+- Import and manage local mod JAR files.
+- Import and manage shader-pack ZIP files.
+- Import and manage resource-pack ZIP files.
+- Files are stored in the app-private MineJV directory. Long-press an item in its manager to delete it.
 
-The graphics-profile selector is currently UI configuration only. It does not yet switch Minecraft's real renderer, because the Java game runtime and renderer backend are not connected in this stage. No FPS target is guaranteed.
+## Important status
+
+The import screens currently store and organize files; they do not activate mods, shaders, or resource packs in-game yet. The renderer selector and render-distance setting are saved UI preferences, not live renderer controls. A compatible Java Edition runtime, graphics backend, and mod-loader integration (such as Fabric/Forge/NeoForge as supported by each Minecraft version) must be connected before those features can affect gameplay. No fixed FPS is guaranteed.
+
+Use mods and shader packs compatible with the exact Minecraft version and mod loader. Only import files from sources you trust.
 
 ## Build
 
-Use JDK 17, Android SDK 35, and Gradle 8.9:
+JDK 17, Android SDK 35, Gradle 8.9:
 
 ```bash
 gradle :app:assembleDebug
 ```
 
-## Game files and accounts
-
-MineJV does not include Minecraft game assets or bypass account authentication. Use authorized game files and account access.
+MineJV does not include Minecraft assets or bypass account authentication. Use authorized game files and account access.
